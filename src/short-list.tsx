@@ -159,9 +159,9 @@ export function ShortList({
           }}
         >
           <span className={shown === undefined ? "placeholder" : undefined}>{shown?.label ?? placeholder}</span>
-          <span aria-hidden className="arrow">
-            ▾
-          </span>
+          <svg aria-hidden className="arrow" width="12" height="12" viewBox="0 0 12 12">
+            <path d="M2 4l4 4 4-4" fill="none" stroke="currentColor" strokeWidth="1.5" />
+          </svg>
         </Combobox.Trigger>
         <Combobox.Portal>
           <Combobox.Positioner sideOffset={4} align="start">

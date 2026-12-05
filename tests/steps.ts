@@ -28,8 +28,6 @@ export const scripts: Record<"short" | "literal" | "dialog", readonly Step[]> = 
     { name: "ArrowDown while closed", act: press("ArrowDown") },
     { name: "ArrowDown while open", act: press("ArrowDown") },
     { name: "ArrowUp while open", act: press("ArrowUp") },
-    { name: "End while open", act: press("End") },
-    { name: "Home while open", act: press("Home") },
     { name: "letter p while open", act: (driver) => driver.type("p") },
     { name: "Enter on the highlighted option", act: press("Enter") },
     { name: "Shift+Tab back onto the filled field", act: press("Shift+Tab") },
@@ -42,6 +40,14 @@ export const scripts: Record<"short" | "literal" | "dialog", readonly Step[]> = 
     { name: "press on the option Metros", act: (driver) => driver.clickOption("Metros") },
     { name: "ArrowDown to open again", act: press("ArrowDown") },
     { name: "Tab while open", act: press("Tab") },
+    { name: "Shift+Tab back, then ArrowDown to open", act: async (driver) => {
+      await driver.press("Shift+Tab")
+      await driver.press("ArrowDown")
+    } },
+    { name: "Home while open", act: press("Home") },
+    { name: "End while open", act: press("End") },
+    start("?shape=short"),
+    { name: "control: End in the Nombre text field", act: press("End") },
   ],
   literal: searched(),
   dialog: searched(),
@@ -64,9 +70,13 @@ function searched(): readonly Step[] {
     { name: "Enter with no match", act: press("Enter") },
     { name: "Escape while open", act: press("Escape") },
     { name: "ArrowDown to open", act: press("ArrowDown") },
-    { name: "IME composition of Méx", act: (driver) => driver.compose("Méx"), needs: "cdp" },
-    { name: "dead key: Option+e then e", act: (driver) => driver.deadAcute(), needs: "macos" },
+    { name: "type M, then dead key: Option+e then e", act: async (driver) => {
+      await driver.type("M")
+      await driver.deadAcute()
+    }, needs: "macos" },
     { name: "Escape", act: press("Escape") },
+    { name: "ArrowDown to open", act: press("ArrowDown") },
+    { name: "IME composition of Méx (emulated through Chromium's CDP)", act: (driver) => driver.compose("Méx"), needs: "cdp" },
     start("?shape=SHAPE&value=UY"),
     { name: "Tab onto the field holding Uruguay", act: press("Tab") },
     { name: "ArrowDown: open far down the list", act: press("ArrowDown") },

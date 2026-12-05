@@ -122,9 +122,9 @@ export function DialogList({
           }}
         >
           <span className={value === undefined ? "placeholder" : undefined}>{value?.label ?? placeholder}</span>
-          <span aria-hidden className="arrow">
-            ▾
-          </span>
+          <svg aria-hidden className="arrow" width="12" height="12" viewBox="0 0 12 12">
+            <path d="M2 4l4 4 4-4" fill="none" stroke="currentColor" strokeWidth="1.5" />
+          </svg>
         </Combobox.Trigger>
         <Combobox.Portal>
           <Combobox.Positioner sideOffset={4} align="start">
@@ -155,6 +155,8 @@ export function DialogList({
                         key={item.key}
                         index={item.index}
                         value={option}
+                        aria-setsize={found.length}
+                        aria-posinset={item.index + 1}
                         className="option"
                         style={{ position: "absolute", top: 0, left: 0, right: 0, transform: `translateY(${item.start}px)` }}
                       >
