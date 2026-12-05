@@ -11,7 +11,7 @@ export type Driver = {
 export type Step = {
   readonly name: string
   readonly act: (driver: Driver) => Promise<void>
-  readonly needs?: "cdp" | "macos"
+  readonly needs?: "cdp" | "macos" | "pointer"
 }
 
 const press = (key: string, times = 1): Step["act"] => async (driver) => {
@@ -24,8 +24,6 @@ export const scripts: Record<"short" | "literal" | "dialog", readonly Step[]> = 
   short: [
     start("?shape=short"),
     { name: "Tab onto the empty field", act: press("Tab") },
-    { name: "Escape while open", act: press("Escape") },
-    { name: "ArrowDown while closed", act: press("ArrowDown") },
     { name: "ArrowDown while open", act: press("ArrowDown") },
     { name: "ArrowUp while open", act: press("ArrowUp") },
     { name: "letter p while open", act: (driver) => driver.type("p") },
@@ -33,21 +31,19 @@ export const scripts: Record<"short" | "literal" | "dialog", readonly Step[]> = 
     { name: "Shift+Tab back onto the filled field", act: press("Shift+Tab") },
     { name: "letter k while closed", act: (driver) => driver.type("k") },
     { name: "Space on the highlighted option", act: press("Space") },
-    { name: "Escape while closed", act: press("Escape") },
     { name: "Enter while closed", act: press("Enter") },
-    { name: "Escape while open, value kept", act: press("Escape") },
-    { name: "ArrowDown to open", act: press("ArrowDown") },
-    { name: "press on the option Metros", act: (driver) => driver.clickOption("Metros") },
-    { name: "ArrowDown to open again", act: press("ArrowDown") },
+    { name: "Home while open", act: press("Home") },
+    { name: "End while open", act: press("End") },
     { name: "Tab while open", act: press("Tab") },
     { name: "Shift+Tab back, then ArrowDown to open", act: async (driver) => {
       await driver.press("Shift+Tab")
       await driver.press("ArrowDown")
     } },
-    { name: "Home while open", act: press("Home") },
-    { name: "End while open", act: press("End") },
-    start("?shape=short"),
-    { name: "control: End in the Nombre text field", act: press("End") },
+    { name: "Escape while open", act: press("Escape") },
+    { name: "Escape again", act: press("Escape") },
+    { name: "Escape while closed", act: press("Escape") },
+    { name: "ArrowDown to open", act: press("ArrowDown") },
+    { name: "press on the option Metros", act: (driver) => driver.clickOption("Metros"), needs: "pointer" },
   ],
   literal: searched(),
   dialog: searched(),

@@ -25,6 +25,7 @@ type Row = {
 
 function skipReason(step: Step, browserName: string): string | undefined {
   if (step.needs === "cdp" && browserName !== "chromium") return "needs Chromium's CDP"
+  if (step.needs === "pointer" && reader === "nvda") return "Guidepup's capture around a Playwright click hung NVDA in runs 1 and 3"
   if (step.needs === "macos" && (reader !== "voiceover" || process.platform !== "darwin")) return "needs macOS key input"
   return undefined
 }
