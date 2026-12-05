@@ -4,7 +4,7 @@ import { screenReaderTest } from "@guidepup/playwright"
 import { test as plainTest } from "@playwright/test"
 import type { Page } from "@playwright/test"
 
-import { pageDriver, voiceDriver } from "./drivers.ts"
+import { harnessUrl, pageDriver, voiceDriver } from "./drivers.ts"
 import type { Voice } from "./drivers.ts"
 import { accessibleFocus, observe } from "./observe.ts"
 import { scriptFor } from "./steps.ts"
@@ -37,6 +37,11 @@ async function runScript(
   speech: { readonly log: () => Promise<readonly string[]>; readonly cursor?: () => Promise<string>; readonly extra: string[] },
 ): Promise<void> {
   const rows: Row[] = []
+  const label = `${reader}-${browserName}-${process.platform}`
+  mkdirSync(`results/${label}`, { recursive: true })
+  const save = () => {
+    writeFileSync(`results/${label}/${shape}.json`, JSON.stringify(rows, null, 2))
+  }
   for (const step of scriptFor(shape)) {
     const reason = skipReason(step, browserName)
     if (reason !== undefined) {
@@ -47,7 +52,10 @@ async function runScript(
     speech.extra.length = 0
     let error: string | undefined
     try {
-      await step.act(driver)
+      await Promise.race([
+        step.act(driver),
+        new Promise((_, reject) => setTimeout(() => reject(new Error("step took over 90 s")), 90_000)),
+      ])
     } catch (caught) {
       error = String(caught).slice(0, 400)
     }
@@ -61,10 +69,8 @@ async function runScript(
       tree: await accessibleFocus(page, browserName).catch((caught: unknown) => `error: ${String(caught)}`),
       error,
     })
+    save()
   }
-  const label = `${reader}-${browserName}-${process.platform}`
-  mkdirSync(`results/${label}`, { recursive: true })
-  writeFileSync(`results/${label}/${shape}.json`, JSON.stringify(rows, null, 2))
 }
 
 if (reader === "none") {
@@ -75,6 +81,10 @@ if (reader === "none") {
   }
 } else {
   screenReaderTest.use({ screenReaderStartOptions: { capture: true } })
+  screenReaderTest(`${reader} warm-up`, async ({ page, screenReader }) => {
+    await page.goto(harnessUrl, { waitUntil: "load" })
+    await (screenReader as unknown as Voice).navigateToWebContent()
+  })
   for (const shape of shapes) {
     screenReaderTest(`${reader} ${shape}`, async ({ page, browserName, screenReader }) => {
       const voice = screenReader as unknown as Voice

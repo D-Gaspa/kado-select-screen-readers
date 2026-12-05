@@ -4,12 +4,17 @@ on:
   push:
     branches: [main]
   workflow_dispatch:
+    inputs:
+      jobs:
+        description: "Which jobs to run: all, probe, voiceover or nvda"
+        default: all
 
 permissions:
   contents: read
 
 jobs:
   probe:
+    if: github.event_name == 'push' || inputs.jobs == 'all' || inputs.jobs == 'probe'
     runs-on: ubuntu-latest
     timeout-minutes: 20
     strategy:
@@ -39,6 +44,7 @@ jobs:
             test-results/
 
   voiceover:
+    if: github.event_name == 'push' || inputs.jobs == 'all' || inputs.jobs == 'voiceover'
     runs-on: macos-latest
     timeout-minutes: 45
     strategy:
@@ -71,8 +77,9 @@ jobs:
             recordings/
 
   nvda:
+    if: github.event_name == 'push' || inputs.jobs == 'all' || inputs.jobs == 'nvda'
     runs-on: windows-latest
-    timeout-minutes: 45
+    timeout-minutes: 90
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-node@v7

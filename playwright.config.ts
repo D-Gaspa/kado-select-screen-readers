@@ -7,7 +7,7 @@ const device = browser === "webkit" ? devices["Desktop Safari"] : devices["Deskt
 
 const base = defineConfig({
   testDir: "tests",
-  timeout: 15 * 60 * 1000,
+  timeout: 20 * 60 * 1000,
   retries: 0,
   reporter: [["list"]],
   webServer: {
