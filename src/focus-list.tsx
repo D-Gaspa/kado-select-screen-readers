@@ -1,5 +1,5 @@
 import { Select } from "@base-ui/react/select"
-import { useEffect, useId, useLayoutEffect, useRef, useState } from "react"
+import { useId, useLayoutEffect, useRef, useState } from "react"
 import type { KeyboardEvent as ReactKeyboardEvent, ReactNode } from "react"
 
 import { focusNextField, focusPreviousField, fold, isLetter, reachedByTab } from "./focus.ts"
@@ -23,14 +23,22 @@ export function FocusList({
   const popup = useRef<HTMLDivElement>(null)
   const after = useRef<After>("stay")
   const enterTook = useRef(false)
-  const wanted = useRef<string | undefined>(undefined)
+  const entry = useRef<string | undefined>(undefined)
   const id = useId()
   const labelId = `${id}-label`
   const values = options.map((option) => option.value)
 
   function show(start: string | undefined): void {
-    wanted.current = start
+    entry.current = start ?? value ?? values[0]
     setOpen(true)
+  }
+
+  function enter(): void {
+    if (entry.current === undefined) return
+    const option = popup.current?.querySelector<HTMLElement>(`[data-option="${entry.current}"]`)
+    if (option === null || option === undefined) return
+    entry.current = undefined
+    option.focus()
   }
 
   function close(then: After): void {
@@ -57,23 +65,12 @@ export function FocusList({
     else if (then === "field") field.current.focus()
   })
 
-  useEffect(() => {
-    if (!open || wanted.current === undefined) return
-    const target = wanted.current
-    wanted.current = undefined
-    const frame = requestAnimationFrame(() => {
-      focusOption(target)
-    })
-    return () => {
-      cancelAnimationFrame(frame)
-    }
-  }, [open])
 
   function handleTriggerKeyDown(event: BaseKeyEvent<HTMLButtonElement>): void {
     if (open || !isLetter(event)) return
     event.preventDefault()
     event.preventBaseUIHandler()
-    show(nextStarting(event.key, value) ?? values[0])
+    show(nextStarting(event.key, value))
   }
 
   function handlePopupKeyDown(event: BaseKeyEvent<HTMLDivElement>): void {
@@ -112,6 +109,10 @@ export function FocusList({
           enterTook.current = false
           close(then)
         }}
+        onOpenChangeComplete={(opened) => {
+          if (opened) enter()
+          else entry.current = undefined
+        }}
         onValueChange={(next, details) => {
           if (details.reason !== "item-press" || next === null) {
             details.cancel()
@@ -128,7 +129,7 @@ export function FocusList({
           data-value={value ?? ""}
           onKeyDown={handleTriggerKeyDown}
           onFocus={(event) => {
-            if (value === undefined && reachedByTab(event.relatedTarget)) show(values[0])
+            if (value === undefined && reachedByTab(event.relatedTarget)) show(undefined)
           }}
         >
           <span className={shown === undefined ? "placeholder" : undefined}>{shown?.label ?? placeholder}</span>
@@ -138,11 +139,14 @@ export function FocusList({
         </Select.Trigger>
         <Select.Portal>
           <Select.Positioner sideOffset={4} align="start" alignItemWithTrigger={false}>
-            <Select.Popup ref={popup} className="popup" finalFocus={false} onKeyDown={handlePopupKeyDown}
+            <Select.Popup
+              ref={popup} className="popup" finalFocus={false} onKeyDown={handlePopupKeyDown}
               onKeyDownCapture={(event) => {
+                entry.current = undefined
                 enterTook.current = event.key === "Enter"
               }}
               onPointerDownCapture={() => {
+                entry.current = undefined
                 enterTook.current = false
               }}
             >
