@@ -64,7 +64,7 @@ export function useEntryFocus(open: boolean, target: () => HTMLElement | null): 
     if (!pending.current) return
     const element = targetRef.current()
     if (element === null || document.activeElement === element) return
-    element.focus({ preventScroll: true })
+    element.focus()
     if (document.activeElement === element) {
       element.scrollIntoView({ block: "nearest" })
       return

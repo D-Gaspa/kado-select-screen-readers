@@ -103,7 +103,7 @@ export function FocusList({
       event.preventDefault()
       event.preventBaseUIHandler()
       const element = optionElement(option)
-      element?.focus({ preventScroll: true })
+      element?.focus()
       element?.scrollIntoView({ block: "nearest" })
     }
     if (event.key === "ArrowDown") moveTo(values[Math.min(at + 1, values.length - 1)])
@@ -118,7 +118,7 @@ export function FocusList({
     if (event.movementX === 0 && event.movementY === 0) return
     if (document.activeElement === event.currentTarget) return
     entryFocus.end()
-    event.currentTarget.focus({ preventScroll: true })
+    event.currentTarget.focus()
   }
 
   const shown = options.find((option) => option.value === value)
