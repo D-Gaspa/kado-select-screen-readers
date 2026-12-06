@@ -9,7 +9,7 @@ on:
         description: "Which jobs to run: all, probe, voiceover or nvda"
         default: all
       shapes:
-        description: "Which shapes to record, comma-separated (short, focus, literal, dialog); empty records all"
+        description: "Which shapes to record, comma-separated (short, focus, focus-hover, literal, dialog); empty records all"
         default: ""
 
 permissions:
@@ -85,6 +85,10 @@ jobs:
     if: github.event_name == 'push' || inputs.jobs == 'all' || inputs.jobs == 'nvda'
     runs-on: windows-latest
     timeout-minutes: 90
+    strategy:
+      fail-fast: false
+      matrix:
+        browser: [chromium, firefox]
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-node@v7
@@ -92,21 +96,21 @@ jobs:
           node-version: 24
       - run: npx -y @guidepup/setup@0.30.0 setup --ci
       - run: npm ci
-      - run: npx playwright install chromium
+      - run: npx playwright install ${{ matrix.browser }}
       - run: npx -y @guidepup/setup@0.30.0 install
       - run: npm run build
       - run: npx playwright test
         env:
           SR: nvda
           SHAPES: ${{ inputs.shapes }}
-          BROWSER: chromium
+          BROWSER: ${{ matrix.browser }}
       - if: always()
         shell: bash
         run: node summarize.mjs >> "$GITHUB_STEP_SUMMARY"
       - uses: actions/upload-artifact@v7
         if: always()
         with:
-          name: nvda-chromium
+          name: nvda-${{ matrix.browser }}
           path: |
             results/
             test-results/

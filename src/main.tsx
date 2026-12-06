@@ -35,6 +35,19 @@ const shapes: Record<string, { readonly title: string; readonly field: () => Rea
     title: "Lista corta: el foco entra en la lista",
     field: () => <FocusList label="Unidad de medida" options={units} placeholder="Elige una unidad" />,
   },
+  "focus-hover": {
+    title: "Lista corta: el foco entra en la lista y sigue al puntero",
+    field: () => <FocusList label="Unidad de medida" options={units} placeholder="Elige una unidad" hover="moves" />,
+  },
+  pair: {
+    title: "Dos listas cortas seguidas",
+    field: () => (
+      <>
+        <FocusList label="Unidad de medida" options={units} placeholder="Elige una unidad" />
+        <FocusList label="Otra unidad" options={units} placeholder="Elige otra unidad" />
+      </>
+    ),
+  },
   native: {
     title: "Lista corta del sistema",
     field: () => <NativeList label="Unidad de medida" options={units} placeholder="Elige una unidad" />,
@@ -60,7 +73,7 @@ function Page(): ReactNode {
           {Object.entries(shapes).map(([key, { title }]) => (
             <li key={key}>
               <a href={`?shape=${key}`}>{title}</a>
-              {key === "short" || key === "focus" || key === "native" ? undefined : (
+              {key !== "literal" && key !== "dialog" ? undefined : (
                 <>
                   {" "}
                   (<a href={`?shape=${key}&value=UY`}>empezando en Uruguay</a>)

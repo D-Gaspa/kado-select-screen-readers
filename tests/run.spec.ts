@@ -11,7 +11,7 @@ import { scriptFor } from "./steps.ts"
 import type { Driver, Shape, Step } from "./steps.ts"
 
 const reader = process.env.SR ?? "none"
-const allShapes = ["short", "focus", "literal", "dialog"] as const
+const allShapes = ["short", "focus", "focus-hover", "literal", "dialog"] as const
 const wantedShapes = process.env.SHAPES ? process.env.SHAPES.split(",").map((shape) => shape.trim()) : undefined
 const shapes = allShapes.filter((shape) => wantedShapes === undefined || wantedShapes.includes(shape))
 

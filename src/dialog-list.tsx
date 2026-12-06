@@ -1,9 +1,10 @@
 import { Combobox } from "@base-ui/react/combobox"
 import { defaultRangeExtractor, useVirtualizer } from "@tanstack/react-virtual"
-import { useId, useLayoutEffect, useRef, useState } from "react"
+import { useCallback, useId, useLayoutEffect, useRef, useState } from "react"
 import type { ReactNode } from "react"
 
 import { focusNextField, isLetter, reachedByTab, search } from "./focus.ts"
+import { leaveByTab, useCloseOnLeave, useEntryFocus } from "./list-keys.ts"
 
 type Option = { readonly value: string; readonly label: string }
 
@@ -32,6 +33,18 @@ export function DialogList({
   const [scroller, setScroller] = useState<HTMLDivElement | null>(null)
   const afterClose = useRef<"next" | "field" | "stay">("stay")
   const labelId = `${useId()}-label`
+  const searchBox = useRef<HTMLInputElement | null>(null)
+  const entryFocus = useEntryFocus(open, () => searchBox.current)
+  useCloseOnLeave(open, () => [field.current, searchBox.current?.closest("[role='dialog']") ?? null], () => {
+    setOpenTo(false, "stay")
+  })
+  const attachSearch = useCallback(
+    (element: HTMLInputElement | null) => {
+      searchBox.current = element
+      if (element !== null) entryFocus.attach()
+    },
+    [entryFocus],
+  )
 
   const found = search(options, query)
 
@@ -128,9 +141,23 @@ export function DialogList({
         </Combobox.Trigger>
         <Combobox.Portal>
           <Combobox.Positioner sideOffset={4} align="start">
-            <Combobox.Popup className="popup wide" aria-label={label} finalFocus={false}>
+            <Combobox.Popup
+              className="popup wide"
+              inert={!open}
+              aria-label={label}
+              initialFocus={false}
+              finalFocus={false}
+              onFocus={entryFocus.onFocus}
+              onKeyDownCapture={(event) => {
+                entryFocus.end()
+                leaveByTab(event, field.current, () => {
+                  setOpenTo(false, "stay")
+                })
+              }}
+              onPointerDownCapture={entryFocus.end}
+            >
               <div className="search-head">
-                <Combobox.Input className="search" placeholder={searchPlaceholder} aria-label={searchPlaceholder} />
+                <Combobox.Input ref={attachSearch} className="search" placeholder={searchPlaceholder} aria-label={searchPlaceholder} />
                 {value === undefined ? undefined : (
                   <button
                     type="button"

@@ -44,6 +44,7 @@ export function pageDriver(page: Page, browserName: string): Driver {
     press: (key) => page.keyboard.press(key),
     type: (text) => page.keyboard.type(text),
     clickOption: (name) => page.getByRole("option", { name, exact: true }).click(),
+    hoverOption: (name) => page.getByRole("option", { name, exact: true }).hover(),
     paste: async (text) => {
       if (browserName === "chromium") await page.context().grantPermissions(["clipboard-read", "clipboard-write"])
       await page.evaluate((value) => navigator.clipboard.writeText(value), text)
@@ -68,6 +69,7 @@ export function voiceDriver(page: Page, voice: Voice, spoken: string[]): Driver 
     press: (key) => voice.press(key, { capture: true }),
     type: (text) => voice.type(text, { capture: true }),
     clickOption: (name) => heard(() => page.getByRole("option", { name, exact: true }).click()),
+    hoverOption: (name) => heard(() => page.getByRole("option", { name, exact: true }).hover()),
     paste: async (text) => {
       setSystemClipboard(text)
       await voice.press(process.platform === "darwin" ? "Command+v" : "Control+v", { capture: true })

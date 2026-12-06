@@ -17,7 +17,7 @@ window.harnessEvents = []
 function describe(target: EventTarget | null): string {
   if (!(target instanceof Element)) return String(target)
   const role = target.getAttribute("role") ?? target.tagName.toLowerCase()
-  const name = target.getAttribute("aria-label") ?? target.id
+  const name = target.getAttribute("aria-label") ?? (target.id || (role === "option" ? (target.textContent?.trim() ?? "") : ""))
   return `${role}#${name}`
 }
 

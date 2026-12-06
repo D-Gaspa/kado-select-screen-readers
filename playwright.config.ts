@@ -3,7 +3,7 @@ import { defineConfig, devices } from "@playwright/test"
 
 const reader = process.env.SR ?? "none"
 const browser = process.env.BROWSER ?? "chromium"
-const device = browser === "webkit" ? devices["Desktop Safari"] : devices["Desktop Chrome"]
+const device = browser === "webkit" ? devices["Desktop Safari"] : browser === "firefox" ? devices["Desktop Firefox"] : devices["Desktop Chrome"]
 
 const base = defineConfig({
   testDir: "tests",
@@ -15,7 +15,7 @@ const base = defineConfig({
     url: "http://localhost:4173/kado-select-screen-readers/",
     reuseExistingServer: true,
   },
-  projects: [{ name: browser, use: { ...device }, testIgnore: reader === "none" ? undefined : /phone/ }],
+  projects: [{ name: browser, use: { ...device, reducedMotion: process.env.REDUCED === "1" ? "reduce" : "no-preference" }, testIgnore: reader === "none" ? undefined : /phone|neighbour/ }],
 })
 
 export default reader === "none" ? base : withGuidepup(base)

@@ -6,6 +6,7 @@ export type Driver = {
   readonly compose: (text: string) => Promise<void>
   readonly deadAcute: () => Promise<void>
   readonly start: (query: string) => Promise<void>
+  readonly hoverOption: (name: string) => Promise<void>
 }
 
 export type Step = {
@@ -20,7 +21,7 @@ const press = (key: string, times = 1): Step["act"] => async (driver) => {
 
 const start = (query: string): Step => ({ name: `start: load ${query}, focus Nombre`, act: (driver) => driver.start(query) })
 
-export type Shape = "short" | "focus" | "literal" | "dialog"
+export type Shape = "short" | "focus" | "focus-hover" | "literal" | "dialog"
 
 export const scripts: Record<Shape, readonly Step[]> = {
   short: [
@@ -48,12 +49,20 @@ export const scripts: Record<Shape, readonly Step[]> = {
     { name: "press on the option Metros", act: (driver) => driver.clickOption("Metros"), needs: "pointer" },
   ],
   focus: [],
+  "focus-hover": [],
   literal: searched(),
   dialog: searched(),
 }
 
 scripts.focus = scripts.short.flatMap((step) =>
-  step.name === "Shift+Tab back, then ArrowDown to open"
+  step.name === "ArrowUp while open"
+    ? [step, { name: "type mi while open, then pause past the typeahead window", act: async (driver) => {
+      await driver.type("mi")
+      await new Promise((resolve) => setTimeout(resolve, 900))
+    } }]
+    : step.name === "press on the option Metros"
+      ? [{ name: "pointer moves onto Gramos while open", act: (driver) => driver.hoverOption("Gramos"), needs: "pointer" }, step]
+      : step.name === "Shift+Tab back, then ArrowDown to open"
     ? [
         step,
         { name: "Shift+Tab while open", act: press("Shift+Tab") },
@@ -96,6 +105,11 @@ function searched(): readonly Step[] {
     { name: "End", act: press("End") },
     { name: "Home", act: press("Home") },
     { name: "Escape", act: press("Escape") },
+    start("?shape=SHAPE"),
+    { name: "Tab onto the empty field", act: press("Tab") },
+    { name: "Shift+Tab while open", act: press("Shift+Tab") },
+    { name: "Tab back onto the empty field", act: press("Tab") },
+    { name: "Tab while open", act: press("Tab") },
   ]
 }
 
@@ -113,3 +127,5 @@ export function scriptFor(shape: Shape): readonly Step[] {
     return step
   })
 }
+
+scripts["focus-hover"] = scripts.focus

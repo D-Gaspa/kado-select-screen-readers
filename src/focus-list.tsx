@@ -1,110 +1,124 @@
 import { Select } from "@base-ui/react/select"
 import { useCallback, useId, useLayoutEffect, useRef, useState } from "react"
-import type { FocusEvent as ReactFocusEvent, KeyboardEvent as ReactKeyboardEvent, ReactNode } from "react"
+import type { KeyboardEvent as ReactKeyboardEvent, PointerEvent as ReactPointerEvent, ReactNode } from "react"
 
-import { focusNextField, focusPreviousField, fold, isLetter, reachedByTab } from "./focus.ts"
+import { focusNextField, fold, isLetter, reachedByTab } from "./focus.ts"
+import { leaveByTab, useCloseOnLeave, useEntryFocus } from "./list-keys.ts"
 
 type Option = { readonly value: string; readonly label: string }
-type After = "next" | "previous" | "field" | "stay"
+type After = "next" | "field" | "stay"
 type BaseKeyEvent<T> = ReactKeyboardEvent<T> & { preventBaseUIHandler: () => void }
+
+const typeaheadMs = 750
 
 export function FocusList({
   label,
   options,
   placeholder,
+  hover = "style",
 }: {
   readonly label: string
   readonly options: readonly Option[]
   readonly placeholder: string
+  readonly hover?: "style" | "moves"
 }): ReactNode {
   const [value, setValue] = useState<string | undefined>()
   const [open, setOpen] = useState(false)
+  const [entry, setEntry] = useState<string | undefined>()
   const field = useRef<HTMLButtonElement>(null)
   const popup = useRef<HTMLDivElement | null>(null)
   const after = useRef<After>("stay")
   const enterTook = useRef(false)
-  const entry = useRef<string | undefined>(undefined)
+  const typed = useRef({ text: "", at: Number.NEGATIVE_INFINITY })
   const labelId = `${useId()}-label`
   const values = options.map((option) => option.value)
 
+  const optionElement = (option: string | undefined) =>
+    option === undefined ? null : (popup.current?.querySelector<HTMLElement>(`[data-option="${option}"]`) ?? null)
+
+  const entryFocus = useEntryFocus(open, () => optionElement(entry))
+
+  const attachPopup = useCallback(
+    (element: HTMLDivElement | null) => {
+      popup.current = element
+      if (element !== null) entryFocus.attach()
+    },
+    [entryFocus],
+  )
+
   function show(start: string | undefined): void {
-    entry.current = start ?? value ?? values[0]
+    setEntry(start ?? value ?? values[0])
     setOpen(true)
   }
 
   function close(then: After): void {
-    entry.current = undefined
+    typed.current = { text: "", at: Number.NEGATIVE_INFINITY }
     after.current = then
     setOpen(false)
   }
 
-  function optionElement(option: string): HTMLElement | null {
-    return popup.current?.querySelector<HTMLElement>(`[data-option="${option}"]`) ?? null
+  function typeahead(key: string, from: string | undefined): string | undefined {
+    const now = performance.now()
+    const text = now - typed.current.at < typeaheadMs ? typed.current.text + key : key
+    typed.current = { text, at: now }
+    const wanted = fold(text)
+    const repeated = [...wanted].every((letter) => letter === wanted[0])
+    const start = from === undefined ? 0 : values.indexOf(from) + (repeated ? 1 : 0)
+    const turned = [...options.slice(start), ...options.slice(0, start)]
+    const prefix = repeated ? wanted[0] ?? "" : wanted
+    return turned.find((option) => fold(option.label).startsWith(prefix))?.value
   }
 
-  function enter(): void {
-    if (entry.current === undefined) return
-    const option = optionElement(entry.current)
-    if (option !== null && document.activeElement !== option) option.focus()
-  }
-
-  const attachPopup = useCallback((element: HTMLDivElement | null) => {
-    popup.current = element
-    if (element !== null) enter()
-  }, [])
-
-  function nextStarting(letter: string, from: string | undefined): string | undefined {
-    const start = from === undefined ? -1 : values.indexOf(from)
-    const turned = [...options.slice(start + 1), ...options.slice(0, start + 1)]
-    return turned.find((option) => fold(option.label).startsWith(fold(letter)))?.value
-  }
+  useCloseOnLeave(open, () => [field.current, popup.current], () => {
+    close("stay")
+  })
 
   useLayoutEffect(() => {
-    if (open) {
-      enter()
-      return
-    }
-    if (field.current === null) return
+    if (open || field.current === null) return
     const then = after.current
     after.current = "stay"
     if (then === "next") focusNextField(field.current)
-    else if (then === "previous") focusPreviousField(field.current)
     else if (then === "field") field.current.focus()
   })
 
   function handleTriggerKeyDown(event: BaseKeyEvent<HTMLButtonElement>): void {
-    if (open || !isLetter(event)) return
-    event.preventDefault()
-    event.preventBaseUIHandler()
-    show(nextStarting(event.key, value))
+    if (open) return
+    const key = event.key
+    if (key === "ArrowDown" || key === "ArrowUp" || key === " " || key === "Enter") {
+      event.preventDefault()
+      event.preventBaseUIHandler()
+      show(undefined)
+    } else if (isLetter(event)) {
+      event.preventDefault()
+      event.preventBaseUIHandler()
+      show(typeahead(key, value) ?? values[0])
+    }
   }
 
   function handlePopupKeyDown(event: BaseKeyEvent<HTMLDivElement>): void {
+    if (leaveByTab(event, field.current, () => close("stay"))) return
     const focused = document.activeElement?.getAttribute("data-option") ?? undefined
     const at = focused === undefined ? -1 : values.indexOf(focused)
     const moveTo = (option: string | undefined) => {
       event.preventDefault()
       event.preventBaseUIHandler()
-      if (option !== undefined) optionElement(option)?.focus()
+      const element = optionElement(option)
+      element?.focus({ preventScroll: true })
+      element?.scrollIntoView({ block: "nearest" })
     }
     if (event.key === "ArrowDown") moveTo(values[Math.min(at + 1, values.length - 1)])
     else if (event.key === "ArrowUp") moveTo(values[Math.max(at - 1, 0)])
     else if (event.key === "Home") moveTo(values[0])
     else if (event.key === "End") moveTo(values.at(-1))
-    else if (isLetter(event)) moveTo(nextStarting(event.key, focused))
-    else if (event.key === "Tab") {
-      event.preventDefault()
-      event.preventBaseUIHandler()
-      close(event.shiftKey ? "previous" : "next")
-    }
+    else if (isLetter(event)) moveTo(typeahead(event.key, focused) ?? focused)
   }
 
-  function handlePopupFocus(event: ReactFocusEvent<HTMLDivElement>): void {
-    if (entry.current !== undefined && event.target.getAttribute("data-option") !== entry.current) enter()
-  }
-
-  function settle(): void {
-    entry.current = undefined
+  function handleOptionPointerMove(event: ReactPointerEvent<HTMLElement>): void {
+    if (hover !== "moves" || event.pointerType !== "mouse") return
+    if (event.movementX === 0 && event.movementY === 0) return
+    if (document.activeElement === event.currentTarget) return
+    entryFocus.end()
+    event.currentTarget.focus({ preventScroll: true })
   }
 
   const shown = options.find((option) => option.value === value)
@@ -159,22 +173,30 @@ export function FocusList({
             <Select.Popup
               ref={attachPopup}
               className="popup"
+              inert={!open}
               finalFocus={false}
-              onFocus={handlePopupFocus}
+              onFocus={entryFocus.onFocus}
               onKeyDown={handlePopupKeyDown}
               onKeyDownCapture={(event) => {
-                settle()
+                entryFocus.end()
                 enterTook.current = event.key === "Enter"
               }}
               onPointerDownCapture={() => {
-                settle()
+                entryFocus.end()
                 enterTook.current = false
               }}
-              onPointerMoveCapture={settle}
             >
               <Select.List className="list" aria-labelledby={labelId}>
                 {options.map((option) => (
-                  <Select.Item key={option.value} data-option={option.value} value={option.value} label={option.label} className="option">
+                  <Select.Item
+                    key={option.value}
+                    data-option={option.value}
+                    value={option.value}
+                    label={option.label}
+                    className="option"
+                    tabIndex={open && option.value === entry ? 0 : -1}
+                    onPointerMove={handleOptionPointerMove}
+                  >
                     <Select.ItemText>{option.label}</Select.ItemText>
                     <Select.ItemIndicator aria-hidden> ✓</Select.ItemIndicator>
                   </Select.Item>
