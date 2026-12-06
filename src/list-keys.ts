@@ -52,15 +52,26 @@ export function useEntryFocus(open: boolean, target: () => HTMLElement | null): 
   const wasOpen = useRef(false)
   const targetRef = useRef(target)
   const shownWatch = useRef<MutationObserver | undefined>(undefined)
+  const frame = useRef<number | undefined>(undefined)
   targetRef.current = target
 
   function end(): void {
     pending.current = false
+    if (frame.current !== undefined) cancelAnimationFrame(frame.current)
+    frame.current = undefined
     shownWatch.current?.disconnect()
     shownWatch.current = undefined
   }
 
   function enter(): void {
+    if (!pending.current || frame.current !== undefined) return
+    frame.current = requestAnimationFrame(() => {
+      frame.current = undefined
+      focusTarget()
+    })
+  }
+
+  function focusTarget(): void {
     if (!pending.current) return
     const element = targetRef.current()
     if (element === null || document.activeElement === element) return
