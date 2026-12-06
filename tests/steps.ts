@@ -20,9 +20,11 @@ const press = (key: string, times = 1): Step["act"] => async (driver) => {
 
 const start = (query: string): Step => ({ name: `start: load ${query}, focus Nombre`, act: (driver) => driver.start(query) })
 
-export const scripts: Record<"short" | "literal" | "dialog", readonly Step[]> = {
+export type Shape = "short" | "focus" | "literal" | "dialog"
+
+export const scripts: Record<Shape, readonly Step[]> = {
   short: [
-    start("?shape=short"),
+    start("?shape=SHAPE"),
     { name: "Tab onto the empty field", act: press("Tab") },
     { name: "ArrowDown while open", act: press("ArrowDown") },
     { name: "ArrowUp while open", act: press("ArrowUp") },
@@ -45,9 +47,23 @@ export const scripts: Record<"short" | "literal" | "dialog", readonly Step[]> = 
     { name: "ArrowDown to open", act: press("ArrowDown") },
     { name: "press on the option Metros", act: (driver) => driver.clickOption("Metros"), needs: "pointer" },
   ],
+  focus: [],
   literal: searched(),
   dialog: searched(),
 }
+
+scripts.focus = scripts.short.flatMap((step) =>
+  step.name === "Shift+Tab back, then ArrowDown to open"
+    ? [
+        step,
+        { name: "Shift+Tab while open", act: press("Shift+Tab") },
+        { name: "Tab back onto the filled field, then ArrowDown to open", act: async (driver) => {
+          await driver.press("Tab")
+          await driver.press("ArrowDown")
+        } },
+      ]
+    : [step],
+)
 
 function searched(): readonly Step[] {
   return [
@@ -83,7 +99,7 @@ function searched(): readonly Step[] {
   ]
 }
 
-export function scriptFor(shape: "short" | "literal" | "dialog"): readonly Step[] {
+export function scriptFor(shape: Shape): readonly Step[] {
   return scripts[shape].map((step) => {
     if (step.name.startsWith("start: ")) {
       const query = step.name.slice("start: load ".length, step.name.indexOf(",")).replace("SHAPE", shape)

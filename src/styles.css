@@ -19,3 +19,4 @@ input, .choice { font: inherit; min-height: 44px; padding: 0 0.75rem; border: 1p
 .option.clear { font-style: italic; }
 .empty { padding: 0.75rem; color: #6e6e73; }
 .empty:empty { display: none; }
+.choice.native { appearance: auto; }

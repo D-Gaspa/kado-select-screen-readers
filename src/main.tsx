@@ -6,7 +6,9 @@ import "./record.ts"
 import "./styles.css"
 import { countries } from "./countries.ts"
 import { DialogList } from "./dialog-list.tsx"
+import { FocusList } from "./focus-list.tsx"
 import { LiteralList } from "./literal-list.tsx"
+import { NativeList } from "./native-list.tsx"
 import { ShortList } from "./short-list.tsx"
 import { units } from "./units.ts"
 
@@ -29,6 +31,14 @@ const shapes: Record<string, { readonly title: string; readonly field: () => Rea
     title: "Lista corta",
     field: () => <ShortList label="Unidad de medida" options={units} placeholder="Elige una unidad" />,
   },
+  focus: {
+    title: "Lista corta: el foco entra en la lista",
+    field: () => <FocusList label="Unidad de medida" options={units} placeholder="Elige una unidad" />,
+  },
+  native: {
+    title: "Lista corta del sistema",
+    field: () => <NativeList label="Unidad de medida" options={units} placeholder="Elige una unidad" />,
+  },
   literal: {
     title: "Lista con búsqueda: el foco se queda en el campo",
     field: () => <LiteralList {...country} />,
@@ -50,7 +60,7 @@ function Page(): ReactNode {
           {Object.entries(shapes).map(([key, { title }]) => (
             <li key={key}>
               <a href={`?shape=${key}`}>{title}</a>
-              {key === "short" ? undefined : (
+              {key === "short" || key === "focus" || key === "native" ? undefined : (
                 <>
                   {" "}
                   (<a href={`?shape=${key}&value=UY`}>empezando en Uruguay</a>)

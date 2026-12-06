@@ -22,16 +22,24 @@ export function reachedByTab(relatedTarget: EventTarget | null): boolean {
 }
 
 export function focusNextField(field: HTMLElement): void {
+  focusBeside(field, 1)
+}
+
+export function focusPreviousField(field: HTMLElement): void {
+  focusBeside(field, -1)
+}
+
+function focusBeside(field: HTMLElement, step: 1 | -1): void {
   const form = field.closest("form")
   if (form === null) return
-  const controls = [...form.querySelectorAll<HTMLElement>("input, button, [tabindex='0']")].filter(
+  const controls = [...form.querySelectorAll<HTMLElement>("input, button, select, [tabindex='0']")].filter(
     (element) =>
       !element.hasAttribute("disabled") &&
       element.tabIndex >= 0 &&
       !element.hasAttribute("data-base-ui-focus-guard") &&
       element.getAttribute("aria-hidden") !== "true",
   )
-  controls[controls.indexOf(field) + 1]?.focus()
+  controls[controls.indexOf(field) + step]?.focus()
 }
 
 export function isLetter(event: { readonly key: string; readonly ctrlKey: boolean; readonly metaKey: boolean; readonly altKey: boolean }): boolean {

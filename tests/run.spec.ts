@@ -8,10 +8,12 @@ import { harnessUrl, pageDriver, voiceDriver } from "./drivers.ts"
 import type { Voice } from "./drivers.ts"
 import { accessibleFocus, observe } from "./observe.ts"
 import { scriptFor } from "./steps.ts"
-import type { Driver, Step } from "./steps.ts"
+import type { Driver, Shape, Step } from "./steps.ts"
 
 const reader = process.env.SR ?? "none"
-const shapes = ["short", "literal", "dialog"] as const
+const allShapes = ["short", "focus", "literal", "dialog"] as const
+const wantedShapes = process.env.SHAPES ? process.env.SHAPES.split(",").map((shape) => shape.trim()) : undefined
+const shapes = allShapes.filter((shape) => wantedShapes === undefined || wantedShapes.includes(shape))
 
 type Row = {
   readonly step: string
@@ -31,7 +33,7 @@ function skipReason(step: Step, browserName: string): string | undefined {
 }
 
 async function runScript(
-  shape: (typeof shapes)[number],
+  shape: Shape,
   page: Page,
   browserName: string,
   driver: Driver,

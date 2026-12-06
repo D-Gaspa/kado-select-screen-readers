@@ -27,3 +27,19 @@ for (const shape of ["literal", "dialog"] as const) {
     writeFileSync(`results/phone-${browserName}/${shape}.json`, JSON.stringify(rows, null, 2))
   })
 }
+
+test("phone tap focus", async ({ page, browserName }) => {
+  await page.goto(`${harnessUrl}?shape=focus`)
+  const rows: unknown[] = []
+  await page.locator("[data-value]").tap()
+  await page.waitForTimeout(400)
+  rows.push({ step: "tap the field", seen: await observe(page) })
+  await page.getByRole("option", { name: "Kilogramos", exact: true }).tap()
+  await page.waitForTimeout(400)
+  rows.push({ step: "tap Kilogramos", seen: await observe(page) })
+  await page.locator("[data-value]").tap()
+  await page.waitForTimeout(400)
+  rows.push({ step: "tap the field again", seen: await observe(page) })
+  mkdirSync(`results/phone-${browserName}`, { recursive: true })
+  writeFileSync(`results/phone-${browserName}/focus.json`, JSON.stringify(rows, null, 2))
+})
