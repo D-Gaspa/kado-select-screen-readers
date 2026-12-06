@@ -82,7 +82,10 @@ export function FocusList({
   })
 
   function handleTriggerKeyDown(event: BaseKeyEvent<HTMLButtonElement>): void {
-    if (open) return
+    if (open) {
+      handleListKeyDown(event)
+      return
+    }
     const key = event.key
     if (key === "ArrowDown" || key === "ArrowUp" || key === " " || key === "Enter") {
       event.preventDefault()
@@ -95,7 +98,7 @@ export function FocusList({
     }
   }
 
-  function handlePopupKeyDown(event: BaseKeyEvent<HTMLDivElement>): void {
+  function handleListKeyDown(event: BaseKeyEvent<HTMLElement>): void {
     if (leaveByTab(event, field.current, () => close("stay"))) return
     const focused = document.activeElement?.getAttribute("data-option") ?? undefined
     const at = focused === undefined ? -1 : values.indexOf(focused)
@@ -106,7 +109,12 @@ export function FocusList({
       element?.focus({ preventScroll: true })
       element?.scrollIntoView({ block: "nearest" })
     }
-    if (event.key === "ArrowDown") moveTo(values[Math.min(at + 1, values.length - 1)])
+    if (event.currentTarget === field.current && focused !== undefined && (event.key === "Enter" || event.key === " ")) {
+      event.preventDefault()
+      event.preventBaseUIHandler()
+      setValue(focused)
+      close(event.key === "Enter" ? "next" : "field")
+    } else if (event.key === "ArrowDown") moveTo(values[Math.min(at + 1, values.length - 1)])
     else if (event.key === "ArrowUp") moveTo(values[Math.max(at - 1, 0)])
     else if (event.key === "Home") moveTo(values[0])
     else if (event.key === "End") moveTo(values.at(-1))
@@ -176,7 +184,7 @@ export function FocusList({
               inert={!open}
               finalFocus={false}
               onFocus={entryFocus.onFocus}
-              onKeyDown={handlePopupKeyDown}
+              onKeyDown={handleListKeyDown}
               onKeyDownCapture={(event) => {
                 entryFocus.end()
                 enterTook.current = event.key === "Enter"

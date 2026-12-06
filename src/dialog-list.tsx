@@ -127,6 +127,14 @@ export function DialogList({
             if (value === undefined && reachedByTab(event.relatedTarget)) setOpenTo(true)
           }}
           onKeyDown={(event) => {
+            if (
+              open &&
+              leaveByTab(event, field.current, () => {
+                setOpenTo(false, "stay")
+              })
+            ) {
+              return
+            }
             if (open || !isLetter(event)) return
             event.preventDefault()
             event.preventBaseUIHandler()
