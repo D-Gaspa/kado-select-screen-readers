@@ -56,7 +56,7 @@ export function DialogList({
     getItemKey: (index) => found[index]?.value ?? index,
     rangeExtractor: (range) => {
       const drawn = defaultRangeExtractor(range)
-      return highlightIndex < 0 || drawn.includes(highlightIndex) ? drawn : [...drawn, highlightIndex].sort((a, b) => a - b)
+      return highlightIndex < 0 || highlightIndex >= range.count || drawn.includes(highlightIndex) ? drawn : [...drawn, highlightIndex].sort((a, b) => a - b)
     },
   })
 

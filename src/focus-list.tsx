@@ -114,7 +114,7 @@ export function FocusList({
   }
 
   function handleOptionPointerMove(event: ReactPointerEvent<HTMLElement>): void {
-    if (hover !== "moves" || event.pointerType !== "mouse") return
+    if (!open || hover !== "moves" || event.pointerType !== "mouse") return
     if (event.movementX === 0 && event.movementY === 0) return
     if (document.activeElement === event.currentTarget) return
     entryFocus.end()
