@@ -22,6 +22,3 @@ input, .choice { font: inherit; min-height: 44px; padding: 0 0.75rem; border: 1p
 .choice.native { appearance: auto; }
 @media (hover: hover) { .option:hover { background: #e8f0fc; } }
 .option:focus { outline: none; background: #0a64d6; color: #fff; }
-.popup { transition: opacity 120ms ease-out; }
-.popup[data-starting-style], .popup[data-ending-style] { opacity: 0; }
-@media (prefers-reduced-motion: reduce) { .popup { transition: none; } }
