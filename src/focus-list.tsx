@@ -117,6 +117,7 @@ export function FocusList({
       <Select.Root<string>
         items={options}
         modal={false}
+        highlightItemOnHover={false}
         open={open}
         value={value ?? null}
         onOpenChange={(next, details) => {
