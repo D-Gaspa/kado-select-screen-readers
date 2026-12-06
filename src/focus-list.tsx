@@ -1,6 +1,6 @@
 import { Select } from "@base-ui/react/select"
-import { useId, useLayoutEffect, useRef, useState } from "react"
-import type { KeyboardEvent as ReactKeyboardEvent, ReactNode } from "react"
+import { useCallback, useId, useLayoutEffect, useRef, useState } from "react"
+import type { FocusEvent as ReactFocusEvent, KeyboardEvent as ReactKeyboardEvent, ReactNode } from "react"
 
 import { focusNextField, focusPreviousField, fold, isLetter, reachedByTab } from "./focus.ts"
 
@@ -20,12 +20,11 @@ export function FocusList({
   const [value, setValue] = useState<string | undefined>()
   const [open, setOpen] = useState(false)
   const field = useRef<HTMLButtonElement>(null)
-  const popup = useRef<HTMLDivElement>(null)
+  const popup = useRef<HTMLDivElement | null>(null)
   const after = useRef<After>("stay")
   const enterTook = useRef(false)
   const entry = useRef<string | undefined>(undefined)
-  const id = useId()
-  const labelId = `${id}-label`
+  const labelId = `${useId()}-label`
   const values = options.map((option) => option.value)
 
   function show(start: string | undefined): void {
@@ -33,18 +32,26 @@ export function FocusList({
     setOpen(true)
   }
 
-  function enter(): void {
-    if (entry.current === undefined) return
-    const option = popup.current?.querySelector<HTMLElement>(`[data-option="${entry.current}"]`)
-    if (option === null || option === undefined) return
-    entry.current = undefined
-    option.focus()
-  }
-
   function close(then: After): void {
+    entry.current = undefined
     after.current = then
     setOpen(false)
   }
+
+  function optionElement(option: string): HTMLElement | null {
+    return popup.current?.querySelector<HTMLElement>(`[data-option="${option}"]`) ?? null
+  }
+
+  function enter(): void {
+    if (entry.current === undefined) return
+    const option = optionElement(entry.current)
+    if (option !== null && document.activeElement !== option) option.focus()
+  }
+
+  const attachPopup = useCallback((element: HTMLDivElement | null) => {
+    popup.current = element
+    if (element !== null) enter()
+  }, [])
 
   function nextStarting(letter: string, from: string | undefined): string | undefined {
     const start = from === undefined ? -1 : values.indexOf(from)
@@ -52,19 +59,18 @@ export function FocusList({
     return turned.find((option) => fold(option.label).startsWith(fold(letter)))?.value
   }
 
-  function focusOption(option: string): void {
-    popup.current?.querySelector<HTMLElement>(`[data-option="${option}"]`)?.focus()
-  }
-
   useLayoutEffect(() => {
-    if (open || field.current === null) return
+    if (open) {
+      enter()
+      return
+    }
+    if (field.current === null) return
     const then = after.current
     after.current = "stay"
     if (then === "next") focusNextField(field.current)
     else if (then === "previous") focusPreviousField(field.current)
     else if (then === "field") field.current.focus()
   })
-
 
   function handleTriggerKeyDown(event: BaseKeyEvent<HTMLButtonElement>): void {
     if (open || !isLetter(event)) return
@@ -75,16 +81,30 @@ export function FocusList({
 
   function handlePopupKeyDown(event: BaseKeyEvent<HTMLDivElement>): void {
     const focused = document.activeElement?.getAttribute("data-option") ?? undefined
-    if (event.key === "Tab") {
+    const at = focused === undefined ? -1 : values.indexOf(focused)
+    const moveTo = (option: string | undefined) => {
+      event.preventDefault()
+      event.preventBaseUIHandler()
+      if (option !== undefined) optionElement(option)?.focus()
+    }
+    if (event.key === "ArrowDown") moveTo(values[Math.min(at + 1, values.length - 1)])
+    else if (event.key === "ArrowUp") moveTo(values[Math.max(at - 1, 0)])
+    else if (event.key === "Home") moveTo(values[0])
+    else if (event.key === "End") moveTo(values.at(-1))
+    else if (isLetter(event)) moveTo(nextStarting(event.key, focused))
+    else if (event.key === "Tab") {
       event.preventDefault()
       event.preventBaseUIHandler()
       close(event.shiftKey ? "previous" : "next")
-    } else if (isLetter(event)) {
-      event.preventDefault()
-      event.preventBaseUIHandler()
-      const match = nextStarting(event.key, focused)
-      if (match !== undefined) focusOption(match)
     }
+  }
+
+  function handlePopupFocus(event: ReactFocusEvent<HTMLDivElement>): void {
+    if (entry.current !== undefined && event.target.getAttribute("data-option") !== entry.current) enter()
+  }
+
+  function settle(): void {
+    entry.current = undefined
   }
 
   const shown = options.find((option) => option.value === value)
@@ -108,10 +128,6 @@ export function FocusList({
           const then: After = reason === "focus-out" || reason === "outside-press" ? "stay" : reason === "item-press" && enterTook.current ? "next" : "field"
           enterTook.current = false
           close(then)
-        }}
-        onOpenChangeComplete={(opened) => {
-          if (opened) enter()
-          else entry.current = undefined
         }}
         onValueChange={(next, details) => {
           if (details.reason !== "item-press" || next === null) {
@@ -140,15 +156,20 @@ export function FocusList({
         <Select.Portal>
           <Select.Positioner sideOffset={4} align="start" alignItemWithTrigger={false}>
             <Select.Popup
-              ref={popup} className="popup" finalFocus={false} onKeyDown={handlePopupKeyDown}
+              ref={attachPopup}
+              className="popup"
+              finalFocus={false}
+              onFocus={handlePopupFocus}
+              onKeyDown={handlePopupKeyDown}
               onKeyDownCapture={(event) => {
-                entry.current = undefined
+                settle()
                 enterTook.current = event.key === "Enter"
               }}
               onPointerDownCapture={() => {
-                entry.current = undefined
+                settle()
                 enterTook.current = false
               }}
+              onPointerMoveCapture={settle}
             >
               <Select.List className="list" aria-labelledby={labelId}>
                 {options.map((option) => (
