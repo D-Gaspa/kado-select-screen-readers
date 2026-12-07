@@ -11,7 +11,7 @@ import { scriptFor } from "./steps.ts"
 import type { Driver, Shape, Step } from "./steps.ts"
 
 const reader = process.env.SR ?? "none"
-const allShapes = ["short", "focus", "focus-hover", "literal", "dialog"] as const
+const allShapes = ["short", "focus", "focus-hover", "literal", "dialog", "focus-vo"] as const
 const wantedShapes = process.env.SHAPES ? process.env.SHAPES.split(",").map((shape) => shape.trim()) : undefined
 const shapes = allShapes.filter((shape) => wantedShapes === undefined || wantedShapes.includes(shape))
 
@@ -29,6 +29,7 @@ function skipReason(step: Step, browserName: string): string | undefined {
   if (step.needs === "cdp" && browserName !== "chromium") return "needs Chromium's CDP"
   if (step.needs === "pointer" && reader === "nvda") return "Guidepup's capture around a Playwright click hung NVDA in runs 1 and 3"
   if (step.name === "End while open" && reader === "voiceover") return "Guidepup's End moves the page's focus under VoiceOver, as P1 recorded, and desynchronizes the later steps"
+  if (step.needs === "voiceover" && reader !== "voiceover") return "needs VoiceOver's own navigation"
   if (step.needs === "macos" && (reader !== "voiceover" || process.platform !== "darwin")) return "needs macOS key input"
   return undefined
 }

@@ -7,12 +7,13 @@ export type Driver = {
   readonly deadAcute: () => Promise<void>
   readonly start: (query: string) => Promise<void>
   readonly hoverOption: (name: string) => Promise<void>
+  readonly voiceMove: (direction: "next" | "previous") => Promise<void>
 }
 
 export type Step = {
   readonly name: string
   readonly act: (driver: Driver) => Promise<void>
-  readonly needs?: "cdp" | "macos" | "pointer"
+  readonly needs?: "cdp" | "macos" | "pointer" | "voiceover"
 }
 
 const press = (key: string, times = 1): Step["act"] => async (driver) => {
@@ -21,7 +22,7 @@ const press = (key: string, times = 1): Step["act"] => async (driver) => {
 
 const start = (query: string): Step => ({ name: `start: load ${query}, focus Nombre`, act: (driver) => driver.start(query) })
 
-export type Shape = "short" | "focus" | "focus-hover" | "literal" | "dialog"
+export type Shape = "short" | "focus" | "focus-hover" | "literal" | "dialog" | "focus-vo"
 
 export const scripts: Record<Shape, readonly Step[]> = {
   short: [
@@ -52,6 +53,24 @@ export const scripts: Record<Shape, readonly Step[]> = {
   "focus-hover": [],
   literal: searched(),
   dialog: searched(),
+  "focus-vo": voMoves(),
+}
+
+function voMoves(): readonly Step[] {
+  const vo = (name: string, direction: "next" | "previous"): Step => ({ name, act: (driver) => driver.voiceMove(direction), needs: "voiceover" })
+  return [
+    start("?shape=focus"),
+    { name: "Tab onto the empty field", act: press("Tab") },
+    vo("VO+Right while open, no key yet", "next"),
+    vo("VO+Right again", "next"),
+    vo("VO+Left", "previous"),
+    { name: "Escape while open", act: press("Escape") },
+    { name: "ArrowDown to open", act: press("ArrowDown") },
+    { name: "ArrowDown while open", act: press("ArrowDown") },
+    vo("VO+Right after a key", "next"),
+    vo("VO+Right again after a key", "next"),
+    { name: "Escape while open, after VO moves", act: press("Escape") },
+  ]
 }
 
 scripts.focus = scripts.short.flatMap((step) =>
