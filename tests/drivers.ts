@@ -13,8 +13,6 @@ export type Voice = {
   readonly spokenPhraseLog: () => Promise<string[]>
   readonly itemText: () => Promise<string>
   readonly navigateToWebContent: () => Promise<void>
-  readonly perform: (command: unknown, options?: { readonly capture?: true }) => Promise<void>
-  readonly keyboardCommands: { readonly moveToNext: unknown; readonly moveToPrevious: unknown }
 }
 
 async function compose(page: Page, text: string): Promise<void> {
@@ -82,8 +80,7 @@ export function voiceDriver(page: Page, voice: Voice, spoken: string[]): Driver 
       await voice.press("Option+e", { capture: true })
       await voice.type("e", { capture: true })
     },
-    voiceMove: (direction) =>
-      voice.perform(direction === "next" ? voice.keyboardCommands.moveToNext : voice.keyboardCommands.moveToPrevious, { capture: true }),
+    voiceMove: (direction) => voice.press(direction === "next" ? "Control+Option+ArrowRight" : "Control+Option+ArrowLeft", { capture: true }),
     start: async (query) => {
       await load(page, query)
       if (!reachedContent) {
